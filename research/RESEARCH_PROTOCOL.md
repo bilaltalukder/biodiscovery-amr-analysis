@@ -2,131 +2,165 @@
 
 **Project:** BioDiscovery  
 **Organism:** *Klebsiella pneumoniae*  
-**Data source:** NCBI Pathogen Detection public isolate dataset  
-**Status:** Proposed protocol — pending independent review
+**Status:** Revised protocol — pending final statistical review
 
 ## 1. Research Question
 
-How do apparent AMR gene co-occurrence patterns change when genomic relatedness is accounted for in publicly reported *K. pneumoniae* isolates?
+To what extent do pairwise AMR gene associations estimated from isolate-level records change when recent genomic relatedness is accounted for, beyond what reduced sample size alone would cause?
 
-## 2. Scientific Motivation
+## 2. Research Motivation
 
-Bacterial surveillance datasets can contain many closely related isolates. If related isolates share resistance genes, treating every record as independent may overstate the apparent strength or generality of gene associations.
+Public bacterial surveillance datasets may contain many closely related isolates. Treating all records as independent can give heavily represented genomic groups disproportionate influence over observed gene associations.
 
-This project investigates how accounting for genomic relatedness changes the observed patterns.
+This project audits how accounting for genomic relatedness changes observed AMR gene co-occurrence patterns.
 
-Population structure and clonal relatedness are already recognized challenges in bacterial genomic analysis. This project is an applied investigation using a large public surveillance resource, not a claim to have invented a new statistical method.
+It is an applied analysis of an existing public resource, not a claim to have invented a new statistical method.
 
-## 3. Dataset
+## 3. Data Source and Primary Subset
 
-The exploratory source is:
+Source:
 
 `ncbi-pathogen-detect.pdbrowser.isolates`
 
-Filtered organism:
+Organism:
 
 `Klebsiella pneumoniae`
 
-Relevant fields include:
+Proposed primary processing subset:
 
-- `biosample_acc`
-- `asm_acc`
-- `erd_group`
-- `AMR_genotypes`
-- `AMR_genotypes_core`
-- `collection_date`
-- `geo_loc_name`
-- `host`
-- `AST_phenotypes`
-- `amrfinderplus_version`
-- `refgene_db_version`
+- AMRFinderPlus version: `4.2.7`
+- Reference database: `2026-01-21.1`
+- Analysis type: `COMBINED`
 
-Preliminary inspection found 186,029 records, 129,125 records with cluster assignments, 56,904 without assignments, and 2,645 with drug-testing data.
+Exploratory query identified 83,101 records in this subset.
 
-## 4. Unit of Analysis
+This subset is selected for processing consistency, not because it is necessarily representative of the entire surveillance dataset.
 
-The record, BioSample, and assembly are not automatically interchangeable.
+## 4. Unit of Analysis and Duplicate Handling
 
-Repeated BioSample IDs were observed, with multiple assemblies and sometimes different AMR profiles.
+The biological sampling unit will be the BioSample, not an assembly record.
 
-Before the primary analysis, investigate:
-- Whether repeated records represent distinct assemblies or other database-level duplication.
-- Whether AMR profiles differ between assemblies from the same BioSample.
-- Whether a defensible BioSample-level aggregation or assembly-selection rule exists.
+In the proposed subset:
+- 83,101 records.
+- 83,023 unique BioSamples.
+- 78 BioSamples with multiple assemblies.
+- 54 of these have conflicting core AMR profiles.
+- No duplicated BioSamples were assigned to multiple genomic clusters.
 
-Do not silently discard records or merge conflicting profiles.
+**Primary rule:** exclude all 78 duplicated BioSamples from the primary analysis to avoid treating multiple assemblies from one sample as independent observations.
+
+**Sensitivity analysis:** retain the 24 duplicated BioSamples whose core profiles agree, collapsing each to one BioSample-level profile. Conflicting profiles remain excluded.
+
+Document the number of records and samples removed at every stage.
 
 ## 5. AMR Gene Processing
 
-Extract gene detections from `AMR_genotypes`.
+Primary data field:
 
-Inspect detection methods and decide how to handle:
-- Complete detections.
-- Partial detections.
-- Point mutations.
-- Mistranslations or uncertain calls.
+`AMR_genotypes_core`
 
-Define gene inclusion thresholds before testing associations. Rare genes and near-universal genes may need filtering because they provide limited information for pairwise association testing.
+A validation query confirmed that the first 20 inspected core entries matched their corresponding entries in `AMR_genotypes` when gene names and detection methods were parsed separately.
 
-## 6. Primary Comparison
+Primary acquired-gene analysis:
+- Include COMPLETE core gene detections.
+- Exclude POINT mutations from the acquired-gene matrix.
+- Analyze POINT mutations separately as genetic markers.
 
-Compare AMR gene co-occurrence patterns using:
+Additional detection categories:
+- PARTIAL
+- PARTIAL_END_OF_CONTIG
+- MISTRANSLATION
+- HMM
 
-**A. Isolate-level analysis**
+Exclude these from the primary analysis. Preserve their counts and investigate alternative inclusion rules in sensitivity analyses where scientifically appropriate.
 
-Calculate pairwise gene associations across eligible records.
+The `plus` field is not a confidence score. Core and plus elements must not be conflated.
+
+## 6. Genomic Clusters and Unclustered Records
+
+Use `erd_group` as the NCBI-defined genomic cluster identifier.
+
+Describe these clusters as proxies for genomic relatedness, not confirmed clones or outbreaks.
+
+Analyze records with cluster assignments separately from records without assignments.
+
+Missing cluster assignment does not establish biological independence.
+
+The primary comparison will use the clustered subset. The unclustered subset will be described and analyzed separately where appropriate.
+
+## 7. Primary Statistical Comparison
+
+Compare:
+
+**A. Naive isolate-level analysis**
+
+Estimate pairwise AMR gene associations across eligible clustered BioSamples, treating each BioSample as an independent observation.
 
 **B. Cluster-aware analysis**
 
-Account for the fact that records within the same NCBI-defined genomic cluster may not represent independent observations.
+Reduce the influence of heavily represented genomic clusters. Candidate approaches include inverse cluster-size weighting and repeated representative sampling.
 
-The precise cluster-aware statistical method must be selected after reviewing alternatives. It must account for unequal cluster sizes and must not simply count any gene detected in a cluster as equally informative regardless of cluster size.
+The final estimator must account for unequal cluster sizes and be documented before confirmatory analysis.
 
-## 7. Statistical Analysis
+**C. Size-matched baseline**
 
-Candidate approaches include:
-- Pairwise contingency tables.
-- Odds ratios and confidence intervals.
-- Phi coefficients.
+Repeatedly draw random isolate-level samples with approximately the same number of observations as the cluster-aware analysis, without accounting for cluster membership.
+
+This estimates how much apparent association loss could result from reduced sample size alone.
+
+## 8. Statistical Measures
+
+Candidate measures:
+- Log odds ratios.
+- Confidence intervals.
+- Association sign agreement.
+- Association rank correlation.
 - Fisher's exact tests where appropriate.
-- Benjamini–Hochberg correction for multiple comparisons.
-- Cluster-aware resampling or permutation methods.
+- Benjamini–Hochberg correction for multiple testing.
+- Cluster bootstrap intervals.
 
-These are candidate methods, not yet a finalized statistical protocol.
+Statistical significance alone will not determine whether an association is robust.
 
-## 8. Sensitivity Analyses
+## 9. Sensitivity Analyses
 
-Evaluate:
-- Excluding the largest genomic clusters.
-- Alternative gene prevalence thresholds.
-- Different treatments of repeated BioSample IDs.
-- Excluding records without genomic cluster assignments.
-- Alternative handling of uncertain AMR detection methods.
+Prioritize:
+1. Size-matched random-sampling baseline.
+2. Exclusion of the largest clusters.
+3. Alternative cluster weighting strengths.
+4. Alternative treatment of duplicate BioSamples.
+5. Alternative gene prevalence thresholds.
+6. Strict versus inclusive AMR detection definitions.
+7. Separate comparison of clustered and unclustered records.
+8. AMR reference-database and analysis-type restrictions.
 
-## 9. Interpretation
+## 10. Interpretation and Limitations
 
-A gene association indicates statistical co-occurrence, not necessarily:
+Gene co-occurrence does not establish:
 - Physical linkage on the same DNA element.
-- Causation.
+- Causation or co-selection.
 - Horizontal gene transfer.
 - Phenotypic antibiotic resistance.
 - Outbreak transmission.
 
-NCBI-defined genomic clusters will be described as proxies for genomic relatedness, not confirmed clones or outbreaks.
+The public surveillance dataset is not a random population sample. Results apply to the selected database snapshot and analysis definitions.
 
-## 10. Reproducibility
+Only 2,645 records in the initial full-dataset exploration had drug-testing data. Phenotypic resistance will not be a primary outcome.
+
+## 11. Reproducibility
 
 Record:
-- Dataset extraction date.
-- Query and filtering logic.
+- Extraction timestamp.
+- SQL query and filtering logic.
 - Software and dependency versions.
 - Random seeds.
-- Statistical tests and correction procedures.
-- Exclusion criteria.
+- Inclusion and exclusion rules.
+- Statistical methods.
 - Sensitivity-analysis settings.
+- All generated results and figures.
 
-## 11. Independent Review
+## 12. Independent Review
 
-Before implementation, request an independent review of the research question, data quality, statistical design, potential biases, and feasibility.
+Claude will independently review the revised protocol, particularly the duplicate handling, gene definitions, cluster-aware estimators, and size-matched baseline.
 
+No confirmatory analysis should begin until the statistical design has been finalized and its limitations documented.
 **No confirmatory analysis should begin until the protocol has been reviewed and the major methodological decisions have been documented.**
