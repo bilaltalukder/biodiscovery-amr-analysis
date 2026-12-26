@@ -1,4 +1,4 @@
-# BioDiscovery — Agent Instructions
+# BioDiscovery: Agent Instructions
 
 ## Project
 **Clone-aware analysis of antimicrobial resistance (AMR) gene associations in *Klebsiella pneumoniae*.**
