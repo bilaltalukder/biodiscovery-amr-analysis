@@ -1,4 +1,4 @@
-# Research Protocol — Clone-Aware AMR Associations
+# Research Protocol: Clone-Aware AMR Associations
 
 **Project:** BioDiscovery 2026  
 **Organism:** *Klebsiella pneumoniae*  
