@@ -1,4 +1,4 @@
-# BioDiscovery — Clone-Aware AMR Analysis
+# BioDiscovery: Clone-Aware AMR Analysis
 
 ## Overview
 
